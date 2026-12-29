@@ -45,6 +45,9 @@ def main() -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
             handle.write(ENTRY)
+        # mkstemp creates 0600; the grader reads entry.txt as another
+        # user, so it must be world-readable (0644) before the replace.
+        os.chmod(tmp_path, 0o644)
         out_path = os.path.join(out_dir, "entry.txt")
         os.replace(tmp_path, out_path)
     except BaseException:
@@ -59,6 +62,8 @@ def main() -> None:
     if written != ENTRY.encode("utf-8"):
         raise ValueError("entry.txt does not round-trip ENTRY verbatim")
     validate(written.decode("utf-8"))
+    if os.stat(out_path).st_mode & 0o777 != 0o644:
+        raise ValueError("entry.txt mode must be 0644")
 
 
 if __name__ == "__main__":
